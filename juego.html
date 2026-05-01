@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Educativa: Biodiversidad y Seguridad</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --secondary: #4caf50;
+            --accent: #ff9800;
+            --wrong: #f44336;
+            --bg: #f0f4f0;
+            --text: #333;
+            --white: #ffffff;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body {
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            background: var(--white);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hidden { display: none !important; }
+
+        /* Pantallas */
+        .screen { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1 { color: var(--primary); margin-bottom: 20px; }
+        p { line-height: 1.6; }
+
+        /* Componentes */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px;
+            display: inline-block;
+        }
+        .btn:hover { background: var(--secondary); transform: scale(1.05); }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #eee;
+            border-radius: 10px;
+            margin: 20px 0;
+            position: relative;
+        }
+        #progress-fill {
+            height: 100%;
+            background: var(--secondary);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.4s;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        /* Preguntas */
+        .question-text { font-size: 1.2rem; font-weight: 600; margin-bottom: 20px; color: #444; }
+        
+        .options-grid { display: grid; gap: 10px; }
+        .option-btn {
+            background: #f8f9fa;
+            border: 2px solid #ddd;
+            padding: 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .option-btn:hover { border-color: var(--secondary); background: #f1f8f1; }
+        .option-btn.correct { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .option-btn.wrong { background: var(--wrong); color: white; border-color: var(--wrong); }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: var(--primary); }
+
+        #feedback {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+        .text-correct { color: var(--secondary); }
+        .text-wrong { color: var(--wrong); }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            #game-container { padding: 20px; }
+            h1 { font-size: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- Pantalla de Inicio -->
+    <div id="start-screen" class="screen">
+        <i class="fas fa-leaf" style="font-size: 3rem; color: var(--secondary);"></i>
+        <h1>EcoDesafío Interactiva</h1>
+        <p>Demuestra tus conocimientos sobre biodiversidad, seguridad alimentaria y gestión ambiental.</p>
+        <button class="btn" onclick="startGame()">¡Comenzar Juego!</button>
+    </div>
+
+    <!-- Pantalla de Juego -->
+    <div id="game-screen" class="screen hidden">
+        <div class="stats">
+            <span>Pregunta: <span id="q-current">1</span>/<span id="q-total">0</span></span>
+            <span>Puntos: <span id="score">0</span></span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+        
+        <div id="question-box">
+            <p class="question-text" id="question-display"></p>
+            
+            <!-- Contenedor para Opción Múltiple -->
+            <div id="options-container" class="options-grid"></div>
+            
+            <!-- Contenedor para Respuesta Corta -->
+            <div id="input-container" class="hidden">
+                <input type="text" id="short-answer" placeholder="Escribe tu respuesta aquí...">
+                <button class="btn" onclick="checkShortAnswer()">Enviar Respuesta</button>
+            </div>
+        </div>
+        
+        <div id="feedback"></div>
+        <button id="next-btn" class="btn hidden" onclick="nextQuestion()">Siguiente Pregunta <i class="fas fa-arrow-right"></i></button>
+    </div>
+
+    <!-- Pantalla Final -->
+    <div id="end-screen" class="screen hidden">
+        <i class="fas fa-trophy" style="font-size: 3rem; color: var(--accent);"></i>
+        <h1>¡Completado!</h1>
+        <p>Tu puntuación final es: <strong id="final-score">0</strong> puntos.</p>
+        <div id="result-message"></div>
+        <button class="btn" onclick="restartGame()">Jugar de nuevo</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // PREGUNTAS DE RESPUESTA CORTA
+        { q: "¿Qué pueden proporcionar numerosos tipos de plantas y animales en diferentes épocas del año?", a: "Pueden proporcionar alimentos en diferentes épocas del año y en diferentes condiciones ambientales.", type: "short" },
+        { q: "¿Qué ofrece la biodiversidad silvestre para muchas personas?", a: "Ofrece una fuente de alimentos de reserva cuando se interrumpe la producción basada en plantas y animales domesticados.", type: "short" },
+        { q: "¿A qué contribuyen algunos ecosistemas completos?", a: "Contribuyen a la estabilidad del suministro de alimentos.", type: "short" },
+        { q: "¿Cómo se considera a Centroamérica entre Norte y Sur América?", a: "Se considera el corredor biológico entre Norte y Sur América.", type: "short" },
+        { q: "¿Qué es un corredor biológico?", a: "Región que, al conectar con otra, permite el libre movimiento y la interrelación de diferentes especies animales y vegetales.", type: "short" },
+        { q: "¿A qué da lugar la variedad climática de la región?", a: "Da lugar a múltiples ecosistemas marino-costeros y bosques tropicales húmedos.", type: "short" },
+        { q: "¿Qué papel fundamental desempeñan los ecosistemas?", a: "Un papel fundamental para mantener las condiciones ambientales adecuadas y para la conservación de la biodiversidad.", type: "short" },
+        { q: "¿Por qué se multiplica la demanda de alimentos a medida que crece la población?", a: "Debido a la necesidad de suministros para satisfacer las necesidades de producción agrícola.", type: "short" },
+        { q: "¿Qué impacto tienen los fenómenos ambientales extremos sobre la agricultura?", a: "Causan graves daños y pérdidas, y ponen en riesgo la seguridad alimentaria.", type: "short" },
+        { q: "¿Qué provocan los procesos de industrialización y la urbanización?", a: "Provocan fragmentación del hábitat afectando la biodiversidad de la región.", type: "short" },
+        { q: "¿A qué se refiere la seguridad alimentaria?", a: "Se refiere a cuando todas las personas tienen acceso oportuno y permanente a una alimentación de calidad por medio de productos nutricionales.", type: "short" },
+        { q: "¿Qué sucede si la alimentación no es saludable?", a: "Se pone en riesgo la salud y hasta la vida de la población.", type: "short" },
+        { q: "¿Quiénes tienen la responsabilidad de garantizar y velar por la seguridad alimentaria de todos?", a: "Es responsabilidad de los Estados, organizaciones y gobiernos locales —desde su facultad para tomar decisiones—.", type: "short" },
+        { q: "¿Qué debe garantizar la agricultura sostenible?", a: "Debe garantizar la seguridad alimentaria y, a la vez, el cuidado del medioambiente procurando una mejor gestión de los recursos naturales.", type: "short" },
+        { q: "¿Desde qué año trabaja la FAO para fortalecer los mecanismos de seguridad alimentaria?", a: "Desde 1979.", type: "short" },
+        { q: "¿En qué año y con qué objetivo se creó el CONASAN?", a: "En 2009, para contrarrestar la situación de inseguridad alimentaria del país.", type: "short" },
+        
+        // PREGUNTAS DE OPCIÓN MÚLTIPLE
+        { 
+            q: "¿Cómo se le llama a la regulación necesaria para el uso adecuado de los ecosistemas debido a la concentración de la población?",
+            options: ["Explotación de recursos", "Gestión de los recursos naturales", "Urbanización de la región", "Industrialización estatal"],
+            a: "Gestión de los recursos naturales",
+            type: "choice"
+        },
+        { 
+            q: "En las comunidades, ¿quiénes son las encargadas de la gestión de los recursos naturales?",
+            options: ["Las empresas privadas", "Las organizaciones internacionales", "Las municipalidades", "Los grupos de turistas"],
+            a: "Las municipalidades",
+            type: "choice"
+        },
+        { 
+            q: "¿Qué nivel de participación ciudadana es necesario considerar para comprender la gobernanza ambiental?",
+            options: ["Solo participación en redes sociales", "Participación en la toma de decisiones locales y nacionales", "Solo participación en actividades escolares", "Participación exclusiva en votaciones presidenciales"],
+            a: "Participación en la toma de decisiones locales y nacionales",
+            type: "choice"
+        },
+        { 
+            q: "¿Qué nombre recibe el conjunto de organizaciones públicas que gestionan la problemática ambiental?",
+            options: ["Marco legal", "Institucionalidad ambiental", "Organismo regional", "Plan estratégico"],
+            a: "Institucionalidad ambiental",
+            type: "choice"
+        },
+        { 
+            q: "¿Cuál es el ente rector de la gestión ambiental en El Salvador?",
+            options: ["SERNA", "MARENA", "MARN", "MINAE"],
+            a: "MARN",
+            type: "choice"
+        },
+        { 
+            q: "¿Cuál es una función común de los diferentes organismos ambientales?",
+            options: ["Generar informes ambientales", "Vender recursos naturales", "Ignorar el marco legal", "Eliminar la biodiversidad"],
+            a: "Generar informes ambientales",
+            type: "choice"
+        },
+        { 
+            q: "¿Cuántas comunidades se abastecen del agua del lago para tareas del hogar?",
+            options: ["5 comunidades", "10 comunidades", "17 comunidades", "25 comunidades"],
+            a: "17 comunidades",
+            type: "choice"
+        },
+        { 
+            q: "¿Qué sistema les hace falta a las comunidades para evitar la contaminación?",
+            options: ["Sistema de riego", "Plantas de agua potable", "Alumbrado público", "Transporte masivo"],
+            a: "Plantas de agua potable",
+            type: "choice"
+        },
+        { 
+            q: "¿De dónde proceden las aguas residuales que contaminan el lago?",
+            options: ["De fábricas químicas", "De barcos turísticos", "De duchas y lavaderos", "De la lluvia ácida"],
+            a: "De duchas y lavaderos",
+            type: "choice"
+        },
+        { 
+            q: "¿Qué actividad humana en la zona contribuye a la contaminación del lago?",
+            options: ["La reforestación", "La deforestación por construcciones", "El ecoturismo", "La educación ambiental"],
+            a: "La deforestación por construcciones",
+            type: "choice"
+        },
+        { 
+            q: "¿Cuándo se considera que un evento natural se convierte en un desastre?",
+            options: ["Cuando ocurre sin presencia humana.", "Al unirse a condiciones de riesgo y vulnerabilidad.", "Siempre que hay un terremoto o lluvia.", "Solo cuando el Estado lo declara así."],
+            a: "Al unirse a condiciones de riesgo y vulnerabilidad.",
+            type: "choice"
+        },
+        { 
+            q: "¿Cómo se define \"Amenaza\"?",
+            options: ["La probabilidad de que algo pase.", "La fragilidad de una construcción.", "Evento que causa daños a la vida o propiedad.", "El estudio de los fenómenos naturales."],
+            a: "Evento que causa daños a la vida o propiedad.",
+            type: "choice"
+        },
+        { 
+            q: "¿Qué es el \"Riesgo\"?",
+            options: ["Un evento provocado por humanos.", "Probabilidad de que ocurra una emergencia.", "La pérdida total de vidas humanas.", "Un fenómeno que ocurre cada cien años."],
+            a: "Probabilidad de que ocurra una emergencia.",
+            type: "choice"
+        },
+        { 
+            q: "¿A qué se refiere el concepto de \"Vulnerabilidad\"?",
+            options: ["A la fuerza de un huracán.", "Al origen natural de un fenómeno.", "A la fragilidad ante un evento adverso.", "A la ubicación geográfica de un país."],
+            a: "A la fragilidad ante un evento adverso.",
+            type: "choice"
+        },
+        { 
+            q: "La amenaza puede ser natural o provocada por:",
+            options: ["El movimiento del planeta.", "Fenómenos históricos.", "Actividad humana irresponsable.", "La ubicación geográfica regional."],
+            a: "Actividad humana irresponsable.",
+            type: "choice"
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        currentIdx = 0;
+        score = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = questions[currentIdx];
+        document.getElementById('q-current').innerText = currentIdx + 1;
+        document.getElementById('q-total').innerText = questions.length;
+        document.getElementById('score').innerText = score;
+        document.getElementById('question-display').innerText = q.q;
+        document.getElementById('feedback').innerText = '';
+        document.getElementById('next-btn').classList.add('hidden');
+        
+        const progress = ((currentIdx) / questions.length) * 100;
+        document.getElementById('progress-fill').style.width = progress + "%";
+
+        if (q.type === "choice") {
+            document.getElementById('options-container').classList.remove('hidden');
+            document.getElementById('input-container').classList.add('hidden');
+            renderOptions(q);
+        } else {
+            document.getElementById('options-container').classList.add('hidden');
+            document.getElementById('input-container').classList.remove('hidden');
+            document.getElementById('short-answer').value = '';
+            document.getElementById('short-answer').disabled = false;
+        }
+    }
+
+    function renderOptions(q) {
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        q.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkChoice(btn, opt, q.a);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkChoice(btn, selected, correct) {
+        const btns = document.querySelectorAll('.option-btn');
+        btns.forEach(b => b.onclick = null);
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            score += 10;
+            showFeedback(true);
+        } else {
+            btn.classList.add('wrong');
+            showFeedback(false, correct);
+        }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function checkShortAnswer() {
+        const userA = document.getElementById('short-answer').value.trim();
+        const correctA = questions[currentIdx].a;
+        
+        document.getElementById('short-answer').disabled = true;
+
+        if (userA.toLowerCase() === correctA.toLowerCase()) {
+            score += 10;
+            showFeedback(true);
+        } else {
+            showFeedback(false, correctA);
+        }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function showFeedback(isCorrect, correctA) {
+        const f = document.getElementById('feedback');
+        if (isCorrect) {
+            f.innerHTML = '<span class="text-correct">¡Correcto! +10 puntos</span>';
+        } else {
+            f.innerHTML = `<span class="text-wrong">Incorrecto.</span><br><small>Respuesta: ${correctA}</small>`;
+        }
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            showQuestion();
+        } else {
+            showEndScreen();
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById('game-screen').classList.add('hidden');
+        document.getElementById('end-screen').classList.remove('hidden');
+        document.getElementById('final-score').innerText = score;
+        
+        const totalMax = questions.length * 10;
+        let msg = "";
+        if(score === totalMax) msg = "¡Excelente! Dominas perfectamente el tema.";
+        else if(score > totalMax/2) msg = "¡Muy bien! Tienes buen conocimiento.";
+        else msg = "Sigue practicando para mejorar.";
+        document.getElementById('result-message').innerText = msg;
+    }
+
+    function restartGame() {
+        document.getElementById('end-screen').classList.add('hidden');
+        startGame();
+    }
+</script>
+
+</body>
+</html>
